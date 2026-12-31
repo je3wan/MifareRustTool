@@ -25,6 +25,10 @@ export APPIMAGE_EXTRACT_AND_RUN=1
 # binutils and fails on newer ELF sections such as .relr.dyn. The release
 # binaries are already stripped by Cargo, so skip linuxdeploy's strip pass.
 export NO_STRIP=1
+# Bundle the Qt platform themes and widget styles available on the build
+# host (KDE Plasma/Breeze, GTK, etc.). Without these Qt falls back to the
+# generic Fusion style inside the AppImage instead of matching a native build.
+export DEPLOY_PLATFORM_THEMES=1
 
 if [ "$(uname -m)" != "x86_64" ]; then
     echo "AppImage packaging currently expects an x86_64 host (got $(uname -m))." >&2
