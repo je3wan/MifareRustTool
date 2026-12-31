@@ -1,5 +1,7 @@
 # MifareLinuxTool — native cross-platform MIFARE Classic S50 1K tool
 
+[![Build](https://github.com/je3wan/MifareLinuxTool/actions/workflows/build.yml/badge.svg)](https://github.com/je3wan/MifareLinuxTool/actions/workflows/build.yml)
+
 MifareLinuxTool reads, writes, resets and formats MIFARE Classic S50 1K tags
 over ACR122U USB and PN532 V2.0 UART readers. It is a native cross-platform
 rewrite of the original Yet Another Mifare Tool (YAMT) v1.4.0 (see
@@ -80,6 +82,17 @@ for ABI and test compatibility; the installed application and binaries are
 named `mifarelinuxtool` / `mifarelinuxtool-gui` / `MifareLinuxTool`.
 
 ## Build
+
+GitHub Actions builds every target on pushes, pull requests and manual runs
+(**Actions → Build → Run workflow**). Download the resulting artifacts from the
+workflow run:
+
+| Artifact | Contents |
+| --- | --- |
+| `MifareLinuxTool-linux-x86_64` | Staged Linux install tree (CLI, Qt6 GUI, `libyamt.so`, desktop entry, icons, udev rule) |
+| `MifareLinuxTool-macos-arm64` | `MifareLinuxTool.app` for Apple Silicon |
+| `MifareLinuxTool-macos-x86_64` | `MifareLinuxTool.app` for Intel Macs |
+| `MifareLinuxTool-windows-x64` | Unpackaged self-contained WinUI 3 app with `yamt.dll` |
 
 ### Core library and CLI
 

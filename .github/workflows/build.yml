@@ -1,0 +1,135 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux (x86_64)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: linux-x86_64
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake ninja-build pkg-config libudev-dev qt6-base-dev
+
+      - name: Test Rust core and simulator
+        run: |
+          cargo test
+          cargo test --features simulator
+
+      - name: Configure Qt6 GUI
+        run: cmake -S platform/linux-qt -B platform/linux-qt/build -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build Qt6 GUI and Rust core
+        run: cmake --build platform/linux-qt/build --parallel
+
+      - name: Stage and package install tree
+        run: |
+          mkdir -p dist
+          DESTDIR="$PWD/dist/linux-x86_64/root" cmake --install platform/linux-qt/build --prefix /usr
+          tar -C dist/linux-x86_64/root -czf dist/MifareLinuxTool-linux-x86_64.tar.gz .
+          dist/linux-x86_64/root/usr/bin/mifarelinuxtool --version
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: MifareLinuxTool-linux-x86_64
+          path: dist/MifareLinuxTool-linux-x86_64.tar.gz
+          if-no-files-found: error
+
+  macos:
+    name: macOS (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+            rust_target: aarch64-apple-darwin
+          - runner: macos-15-intel
+            arch: x86_64
+            rust_target: x86_64-apple-darwin
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: macos-${{ matrix.arch }}
+
+      - name: Build SwiftUI app bundle
+        env:
+          YAMT_ARCH: ${{ matrix.arch }}
+        run: ./platform/macos/build.sh
+
+      - name: Verify and package app bundle
+        env:
+          YAMT_ARCH: ${{ matrix.arch }}
+        run: |
+          APP="platform/macos/build/MifareLinuxTool.app"
+          test -x "$APP/Contents/MacOS/MifareLinuxTool"
+          file "$APP/Contents/MacOS/MifareLinuxTool"
+          mkdir -p dist
+          ditto -c -k --keepParent "$APP" "dist/MifareLinuxTool-macos-${YAMT_ARCH}.zip"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: MifareLinuxTool-macos-${{ matrix.arch }}
+          path: dist/MifareLinuxTool-macos-${{ matrix.arch }}.zip
+          if-no-files-found: error
+
+  windows:
+    name: Windows (x64)
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: windows-x64
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build WinUI 3 app and Rust core
+        shell: pwsh
+        run: ./platform/windows/build.ps1 -Arch x64
+
+      - name: Verify build output
+        shell: pwsh
+        run: |
+          $out = "platform/windows/build/publish-x64"
+          if (-not (Test-Path "$out/MifareLinuxTool.exe")) { throw "MifareLinuxTool.exe not found" }
+          if (-not (Test-Path "$out/yamt.dll")) { throw "yamt.dll not found" }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: MifareLinuxTool-windows-x64
+          path: platform/windows/build/publish-x64/
+          if-no-files-found: error
