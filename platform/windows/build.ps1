@@ -1,4 +1,5 @@
 # Builds the WinUI 3 front-end (MifareRustTool.exe) and the Rust core (yamt.dll) on Windows.
+# The published app is a single self-contained EXE with yamt.dll bundled inside.
 #
 #   .\build.ps1                  release build (no simulator)
 #   .\build.ps1 -Simulator       QA build with the test simulator compiled in
@@ -32,22 +33,40 @@ Write-Host "==> Building Rust core ($CargoTarget)"
 & cargo @CargoArgs
 if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
 
+$YamtDll = Join-Path $NativeDir "yamt.dll"
+if (-not (Test-Path $YamtDll)) { throw "yamt.dll not found at $YamtDll" }
+
 $PublishDir = Join-Path $Here "build\publish-$Arch"
 if (Test-Path $PublishDir) { Remove-Item -Recurse -Force $PublishDir }
 
-Write-Host "==> Publishing WinUI 3 app ($DotnetRid)"
+Write-Host "==> Publishing single-file WinUI 3 app ($DotnetRid)"
 & dotnet publish (Join-Path $Here "YamtGui.csproj") `
     -c Release `
     -r $DotnetRid `
     -p:Platform=$DotnetPlatform `
     -p:WindowsAppSDKSelfContained=true `
     -p:SelfContained=true `
+    -p:PublishSingleFile=true `
+    -p:IncludeAllContentForSelfExtract=true `
+    -p:IncludeNativeLibrariesForSelfExtract=true `
+    -p:YamtNativeDir="$NativeDir" `
     -o $PublishDir
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }
 
-Copy-Item (Join-Path $NativeDir "yamt.dll") (Join-Path $PublishDir "yamt.dll") -Force
-if (Test-Path (Join-Path $NativeDir "yamt.pdb")) {
-    Copy-Item (Join-Path $NativeDir "yamt.pdb") (Join-Path $PublishDir "yamt.pdb") -Force
+$Exe = Join-Path $PublishDir "MifareRustTool.exe"
+if (-not (Test-Path $Exe)) { throw "MifareRustTool.exe not found in $PublishDir" }
+if (Test-Path (Join-Path $PublishDir "yamt.dll")) {
+    throw "yamt.dll was left loose in the publish directory instead of being bundled"
 }
 
-Write-Host "Built $PublishDir\MifareRustTool.exe"
+# A single-file publish can still leave PDBs alongside the EXE. Keep the
+# publish folder strictly single-file so the artifact is the standalone EXE.
+$Extra = Get-ChildItem $PublishDir -Force | Where-Object {
+    $_.Name -ne "MifareRustTool.exe" -and $_.Extension -ne ".pdb"
+}
+if ($Extra) {
+    throw "Unexpected files in single-file publish output: $($Extra.Name -join ', ')"
+}
+Get-ChildItem $PublishDir -File -Filter "*.pdb" | Remove-Item -Force
+
+Write-Host "Built $Exe (single-file, yamt.dll bundled)"

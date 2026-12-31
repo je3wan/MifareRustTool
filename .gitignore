@@ -5,6 +5,7 @@
 # Build output
 /target/
 /dumps/
+/dist/
 /platform/linux-qt/build*/
 /platform/macos/build/
 /platform/windows/build/

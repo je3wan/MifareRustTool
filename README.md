@@ -93,10 +93,10 @@ workflow run:
 
 | Artifact | Contents |
 | --- | --- |
-| `MifareRustTool-linux-x86_64` | Staged Linux install tree (CLI, Qt6 GUI, `libyamt.so`, desktop entry, icons, udev rule) |
+| `MifareRustTool-linux-x86_64` | Standalone `MifareRustTool-linux-x86_64.AppImage` plus the staged Linux install tree tarball (CLI, Qt6 GUI, `libyamt.so`, desktop entry, icons, udev rule) |
 | `MifareRustTool-macos-arm64` | `MifareRustTool.app` for Apple Silicon |
 | `MifareRustTool-macos-x86_64` | `MifareRustTool.app` for Intel Macs |
-| `MifareRustTool-windows-x64` | Unpackaged self-contained WinUI 3 app with `yamt.dll` |
+| `MifareRustTool-windows-x64` | Single-file self-contained `MifareRustTool-windows-x64.exe` (WinUI 3 + `yamt.dll` bundled, no installer or extra DLLs) |
 
 ### Core library and CLI
 
@@ -134,6 +134,18 @@ so it looks native. It shows the auto-detected reader in the header (e.g.
 `ACR122U - bus 1 addr 9`), and `mifarerusttool` with no subcommand launches the
 sibling `mifarerusttool-gui` binary.
 
+To build a standalone AppImage (Qt6 runtime, plugins, `libyamt.so`, GUI and CLI
+bundled into one executable):
+
+```sh
+./platform/linux-qt/build-appimage.sh
+./dist/MifareRustTool-linux-x86_64.AppImage            # launches the GUI
+./dist/MifareRustTool-linux-x86_64.AppImage identify   # CLI inside the AppImage
+```
+
+The script downloads `linuxdeploy`, its Qt plugin and `appimagetool` into
+`platform/linux-qt/build/appimage-tools/` and writes the AppImage to `dist/`.
+
 ### macOS (SwiftUI)
 
 ```sh
@@ -154,11 +166,14 @@ but a macOS machine is required to compile and run them.
 .\platform\windows\build\publish-x64\MifareRustTool.exe
 ```
 
-`build.ps1` builds `yamt.dll` for the MSVC target, publishes the unpackaged,
+`build.ps1` builds `yamt.dll` for the MSVC target and publishes the unpackaged,
 self-contained WinUI 3 app (`WindowsPackageType=None`,
-`WindowsAppSDKSelfContained=true`) and copies `yamt.dll` next to
-`MifareRustTool.exe`. Untested on this Linux host: the C#/XAML project is
-complete, but Windows is required to compile and run it.
+`WindowsAppSDKSelfContained=true`) as a single file. `yamt.dll`, the Windows
+App SDK runtime and the .NET runtime are bundled into
+`platform/windows/build/publish-x64/MifareRustTool.exe`; the EXE extracts its
+bundled components to a temporary directory on first launch and needs no
+installer or side-by-side DLLs. Untested on this Linux host: the C#/XAML
+project is complete, but Windows is required to compile and run it.
 
 ## Reader permissions and pcscd (Linux)
 

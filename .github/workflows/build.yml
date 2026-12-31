@@ -50,10 +50,20 @@ jobs:
           tar -C dist/linux-x86_64/root -czf dist/MifareRustTool-linux-x86_64.tar.gz .
           dist/linux-x86_64/root/usr/bin/mifarerusttool --version
 
+      - name: Build Linux AppImage
+        run: ./platform/linux-qt/build-appimage.sh
+
+      - name: Verify Linux AppImage
+        run: |
+          test -x dist/MifareRustTool-linux-x86_64.AppImage
+          APPIMAGE_EXTRACT_AND_RUN=1 dist/MifareRustTool-linux-x86_64.AppImage --version
+
       - uses: actions/upload-artifact@v7
         with:
           name: MifareRustTool-linux-x86_64
-          path: dist/MifareRustTool-linux-x86_64.tar.gz
+          path: |
+            dist/MifareRustTool-linux-x86_64.tar.gz
+            dist/MifareRustTool-linux-x86_64.AppImage
           if-no-files-found: error
 
   macos:
@@ -125,11 +135,16 @@ jobs:
         shell: pwsh
         run: |
           $out = "platform/windows/build/publish-x64"
-          if (-not (Test-Path "$out/MifareRustTool.exe")) { throw "MifareRustTool.exe not found" }
-          if (-not (Test-Path "$out/yamt.dll")) { throw "yamt.dll not found" }
+          $exe = "$out/MifareRustTool.exe"
+          if (-not (Test-Path $exe)) { throw "MifareRustTool.exe not found" }
+          if (Test-Path "$out/yamt.dll") { throw "yamt.dll should be bundled into the EXE" }
+          $extra = Get-ChildItem $out -Force | Where-Object { $_.Name -ne "MifareRustTool.exe" }
+          if ($extra) { throw "Unexpected files in single-file publish output: $($extra.Name -join ', ')" }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item $exe "dist/MifareRustTool-windows-x64.exe" -Force
 
       - uses: actions/upload-artifact@v7
         with:
           name: MifareRustTool-windows-x64
-          path: platform/windows/build/publish-x64/
+          path: dist/MifareRustTool-windows-x64.exe
           if-no-files-found: error
