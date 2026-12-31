@@ -247,9 +247,9 @@ fn is_retryable(err: &Error) -> bool {
 
 /// Why direct libusb access did not succeed.
 enum OpenFailure {
-    /// The interface is owned by another driver (typically `pcscd` through
-    /// usbfs) or the process lacks permission. PC/SC may still reach the
-    /// reader without root privileges.
+    /// The interface is owned by another driver (typically the system PC/SC
+    /// stack) or the process lacks permission. PC/SC may still reach the
+    /// reader without elevated privileges.
     PcscFallback(Error),
     /// A transport/hardware failure that PC/SC cannot fix.
     Other(Error),
@@ -262,11 +262,12 @@ enum OpenFailure {
 /// reader is plugged in, so transport-level failures during open/claim/power
 /// on are retried a few times with a fresh device lookup.
 ///
-/// If the USB interface is already claimed by `pcscd` (or direct access is
-/// denied), Linux falls back to the PC/SC transport in `super::pcsc`, which
-/// talks to the same reader through the running PC/SC service. That avoids
-/// stopping `pcscd` with root privileges and makes the tool work out of the
-/// box on desktops where the daemon is active.
+/// If the USB interface is already claimed by the system PC/SC stack (or
+/// direct access is denied), Linux and macOS fall back to the PC/SC transport
+/// in `super::pcsc`, which talks to the same reader through the running PC/SC
+/// service/framework. That avoids stopping `pcscd` with root privileges on
+/// Linux, or disabling macOS security/CCID drivers, and keeps the tool working
+/// out of the box on systems where PC/SC owns the reader.
 pub fn open(spec: &str) -> Result<Box<dyn Pn532Io>> {
     match open_direct(spec) {
         Ok(transport) => Ok(Box::new(transport)),
@@ -275,7 +276,7 @@ pub fn open(spec: &str) -> Result<Box<dyn Pn532Io>> {
     }
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 fn open_pcsc_fallback(spec: &str, direct_err: Error) -> Result<Box<dyn Pn532Io>> {
     match super::pcsc::PcscAcr122::open(spec) {
         Ok(transport) => Ok(Box::new(transport)),
@@ -285,7 +286,7 @@ fn open_pcsc_fallback(spec: &str, direct_err: Error) -> Result<Box<dyn Pn532Io>>
     }
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
 fn open_pcsc_fallback(_spec: &str, direct_err: Error) -> Result<Box<dyn Pn532Io>> {
     Err(direct_err)
 }
@@ -322,7 +323,7 @@ fn open_once(spec: &str) -> std::result::Result<Acr122Usb, OpenFailure> {
 
     let handle = device.open().map_err(|e| {
         let err = Error::NoDevice(format!(
-            "cannot open the USB reader: {e} (check udev permissions)"
+            "cannot open the USB reader: {e} (check system permissions)"
         ));
         if is_interface_owner_error(&e) {
             OpenFailure::PcscFallback(err)
@@ -347,7 +348,7 @@ fn open_once(spec: &str) -> std::result::Result<Acr122Usb, OpenFailure> {
             Err(err) => {
                 if is_interface_owner_error(&err) {
                     return Err(OpenFailure::PcscFallback(Error::NoDevice(format!(
-                        "cannot claim the reader's USB interface: {err} (held by another driver such as pcscd, or missing udev permissions)"
+                        "cannot claim the reader's USB interface: {err} (held by the system PC/SC stack or another driver, or missing permissions)"
                     ))));
                 }
                 claim_error = Some(err);
@@ -362,7 +363,7 @@ fn open_once(spec: &str) -> std::result::Result<Acr122Usb, OpenFailure> {
     }
     if !claimed {
         return Err(OpenFailure::Other(Error::NoDevice(format!(
-            "cannot claim the reader's USB interface: {} (check udev permissions or close pcscd)",
+            "cannot claim the reader's USB interface: {} (check permissions or close any program using the reader)",
             claim_error
                 .map(|e| e.to_string())
                 .unwrap_or_else(|| "unknown error".into())

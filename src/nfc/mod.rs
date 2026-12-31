@@ -16,7 +16,7 @@
 pub mod acr122;
 #[cfg(feature = "simulator")]
 pub mod mock;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub mod pcsc;
 pub mod pn532;
 pub mod uart;
@@ -238,15 +238,15 @@ pub fn open_reader(conn: &str) -> Result<Box<dyn Pn532Io>> {
     }
 
     if lower == "pcsc" || lower.starts_with("pcsc:") {
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         {
             let rest = conn["pcsc".len()..].strip_prefix(':').unwrap_or("");
             return pcsc::PcscAcr122::open(rest).map(|t| Box::new(t) as Box<dyn Pn532Io>);
         }
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
         {
             return Err(Error::InvalidArgument(
-                "the PC/SC ACR122U transport is only available on Linux".into(),
+                "the PC/SC ACR122U transport is only available on Linux and macOS".into(),
             ));
         }
     }

@@ -59,6 +59,7 @@ xcrun swiftc -O -swift-version 5 -parse-as-library \
     -Xcc "-I$ROOT/include" \
     -framework AppKit -framework SwiftUI \
     -framework IOKit -framework CoreFoundation -framework Security \
+    -framework PCSC \
     "$HERE"/Sources/*.swift "$STATIC_LIB" \
     -liconv -lobjc -o "$APP/Contents/MacOS/MifareRustTool"
 

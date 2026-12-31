@@ -1,23 +1,26 @@
-//! Linux PC/SC fallback transport for the ACR122U.
+//! PC/SC fallback transport for the ACR122U (Linux and macOS).
 //!
-//! On most desktop Linux systems `pcscd` runs in the background and claims
-//! every supported smart-card reader through libusb, including the ACR122U.
-//! Only one process can claim the USB interface, so a direct libusb transport
-//! gets `Resource busy` while `pcscd` is running. Stopping `pcscd` requires
-//! root privileges (and temporarily breaks PC/SC for every other reader).
+//! On Linux, `pcscd` commonly runs in the background and claims every
+//! supported smart-card reader through libusb, including the ACR122U. Only
+//! one process can claim the USB interface, so the direct libusb transport
+//! gets `Resource busy` while `pcscd` is running.
+//! On macOS, the system CCID/PC/SC stack owns the reader interface as well,
+//! so direct libusb access typically fails with `Access denied` or
+//! `Resource busy`. Stopping the system PC/SC service would require elevated
+//! privileges, disrupt other smart-card applications and is unnecessary.
 //!
-//! Instead this module talks to the same reader through `pcscd` using
-//! `libpcsclite`, loaded at runtime with `dlopen` (so libpcsclite is not a
-//! build dependency and its absence is handled gracefully). The ACR122U
-//! accepts the same `FF 00 00 00 Lc D4 ...` PN532 pseudo-APDUs through
-//! `SCardTransmit`, which lets the rest of the protocol stack stay unchanged.
+//! Instead this module talks to the same reader through the platform PC/SC
+//! stack: `libpcsclite` loaded at runtime with `dlopen` on Linux, and Apple's
+//! native `PCSC.framework` linked directly on macOS. The ACR122U accepts the
+//! same `FF 00 00 00 Lc D4 ...` PN532 pseudo-APDUs through `SCardTransmit`,
+//! which lets the rest of the protocol stack stay unchanged.
 //!
 //! The transport is selected automatically by [`super::acr122::open`] when
-//! direct USB access fails because the interface is busy or the user lacks
-//! permission. No root privileges, init-system scripts or service restarts
-//! are involved.
+//! direct USB access fails because the interface is busy or the process lacks
+//! permission. No root privileges, init-system scripts, security changes,
+//! driver changes or service restarts are involved.
 
-use std::ffi::{c_long, c_ulong, c_void, CString};
+use std::ffi::{c_void, CString};
 use std::ptr;
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
@@ -27,11 +30,46 @@ use crate::error::{Error, Result};
 use super::pn532::Pn532Io;
 use super::ReaderKind;
 
-const SCARD_S_SUCCESS: c_long = 0;
-const SCARD_SCOPE_SYSTEM: c_ulong = 2;
-const SCARD_SHARE_DIRECT: c_ulong = 3;
-const SCARD_LEAVE_CARD: c_ulong = 0;
-const SCARD_PROTOCOL_UNDEFINED: c_ulong = 0;
+// PC/SC uses different scalar widths on Linux (long / unsigned long) and
+// macOS (int32_t / uint32_t). Keeping these aliases platform-specific is
+// essential: the PCSC.framework ABI on macOS is 32-bit, not LP64.
+#[cfg(target_os = "linux")]
+type PcscLong = std::ffi::c_long;
+#[cfg(target_os = "linux")]
+type PcscDword = std::ffi::c_ulong;
+#[cfg(target_os = "macos")]
+type PcscLong = i32;
+#[cfg(target_os = "macos")]
+type PcscDword = u32;
+
+const SCARD_S_SUCCESS: PcscLong = 0;
+const SCARD_SCOPE_SYSTEM: PcscDword = 2;
+const SCARD_LEAVE_CARD: PcscDword = 0;
+const SCARD_PROTOCOL_UNDEFINED: PcscDword = 0;
+#[cfg(target_os = "linux")]
+const SCARD_SHARE_DIRECT: PcscDword = 3;
+#[cfg(target_os = "macos")]
+const SCARD_SHARE_SHARED: PcscDword = 1;
+#[cfg(target_os = "macos")]
+const SCARD_PROTOCOL_T0: PcscDword = 1;
+#[cfg(target_os = "macos")]
+const SCARD_PROTOCOL_T1: PcscDword = 2;
+
+// Linux pcscd supports raw direct mode with protocol 0, which lets the
+// ACR122U accept PN532 pseudo-APDUs without a card being connected. Apple's
+// PCSC.framework rejects SCARD_SHARE_DIRECT with protocol 0 (INVALID_VALUE)
+// and its direct-mode SCardTransmit rejects pseudo-APDUs with PROTO_MISMATCH.
+// On macOS use the ACR122U's shared PICC interface instead: it applies the
+// same `FF 00 00 00 Lc D4 ...` pseudo-APDUs and returns the normal 90 00
+// status word while keeping the reader shareable with other PC/SC clients.
+#[cfg(target_os = "linux")]
+const SCARD_CONNECT_SHARE: PcscDword = SCARD_SHARE_DIRECT;
+#[cfg(target_os = "linux")]
+const SCARD_CONNECT_PROTOCOLS: PcscDword = SCARD_PROTOCOL_UNDEFINED;
+#[cfg(target_os = "macos")]
+const SCARD_CONNECT_SHARE: PcscDword = SCARD_SHARE_SHARED;
+#[cfg(target_os = "macos")]
+const SCARD_CONNECT_PROTOCOLS: PcscDword = SCARD_PROTOCOL_T0 | SCARD_PROTOCOL_T1;
 
 const SCARD_E_INSUFFICIENT_BUFFER: u32 = 0x8010_0008;
 const SCARD_E_UNKNOWN_READER: u32 = 0x8010_0009;
@@ -53,41 +91,41 @@ const SW2_APP_ERROR: u8 = 0x7F;
 /// `SCARD_IO_REQUEST` from the PC/SC API.
 #[repr(C)]
 struct ScardIoRequest {
-    protocol: c_ulong,
-    pci_length: c_ulong,
+    protocol: PcscDword,
+    pci_length: PcscDword,
 }
 
 type EstablishContextFn = unsafe extern "C" fn(
-    scope: c_ulong,
+    scope: PcscDword,
     reserved1: *const c_void,
     reserved2: *const c_void,
-    context: *mut c_long,
-) -> c_long;
-type ReleaseContextFn = unsafe extern "C" fn(context: c_long) -> c_long;
+    context: *mut PcscLong,
+) -> PcscLong;
+type ReleaseContextFn = unsafe extern "C" fn(context: PcscLong) -> PcscLong;
 type ListReadersFn = unsafe extern "C" fn(
-    context: c_long,
+    context: PcscLong,
     groups: *const u8,
     readers: *mut u8,
-    readers_len: *mut c_ulong,
-) -> c_long;
+    readers_len: *mut PcscDword,
+) -> PcscLong;
 type ConnectFn = unsafe extern "C" fn(
-    context: c_long,
+    context: PcscLong,
     reader: *const u8,
-    share_mode: c_ulong,
-    preferred_protocols: c_ulong,
-    card: *mut c_long,
-    active_protocol: *mut c_ulong,
-) -> c_long;
-type DisconnectFn = unsafe extern "C" fn(card: c_long, disposition: c_ulong) -> c_long;
+    share_mode: PcscDword,
+    preferred_protocols: PcscDword,
+    card: *mut PcscLong,
+    active_protocol: *mut PcscDword,
+) -> PcscLong;
+type DisconnectFn = unsafe extern "C" fn(card: PcscLong, disposition: PcscDword) -> PcscLong;
 type TransmitFn = unsafe extern "C" fn(
-    card: c_long,
+    card: PcscLong,
     send_pci: *const ScardIoRequest,
     send_buffer: *const u8,
-    send_length: c_ulong,
+    send_length: PcscDword,
     recv_pci: *mut ScardIoRequest,
     recv_buffer: *mut u8,
-    recv_length: *mut c_ulong,
-) -> c_long;
+    recv_length: *mut PcscDword,
+) -> PcscLong;
 
 struct PcscApi {
     // Kept open for the lifetime of the process; function pointers below
@@ -106,6 +144,7 @@ struct PcscApi {
 unsafe impl Send for PcscApi {}
 unsafe impl Sync for PcscApi {}
 
+#[cfg(target_os = "linux")]
 fn load_api() -> Option<PcscApi> {
     let names: &[&[u8]] = &[
         b"libpcsclite.so.1\0",
@@ -160,6 +199,7 @@ fn load_api() -> Option<PcscApi> {
     None
 }
 
+#[cfg(target_os = "linux")]
 unsafe fn symbol<T: Copy>(handle: *mut c_void, name: &[u8]) -> Option<T> {
     let ptr = libc::dlsym(handle, name.as_ptr().cast());
     if ptr.is_null() {
@@ -168,12 +208,72 @@ unsafe fn symbol<T: Copy>(handle: *mut c_void, name: &[u8]) -> Option<T> {
     Some(std::mem::transmute_copy::<*mut c_void, T>(&ptr))
 }
 
+/// Apple's native PC/SC implementation. PCSC.framework is a system framework
+/// present on every supported macOS version; linking it directly gives the
+/// same ACR122U pseudo-APDU interface as pcsc-lite on Linux.
+#[cfg(target_os = "macos")]
+mod system {
+    use super::*;
+
+    #[link(name = "PCSC", kind = "framework")]
+    unsafe extern "C" {
+        fn SCardEstablishContext(
+            scope: PcscDword,
+            reserved1: *const c_void,
+            reserved2: *const c_void,
+            context: *mut PcscLong,
+        ) -> PcscLong;
+        fn SCardReleaseContext(context: PcscLong) -> PcscLong;
+        fn SCardListReaders(
+            context: PcscLong,
+            groups: *const u8,
+            readers: *mut u8,
+            readers_len: *mut PcscDword,
+        ) -> PcscLong;
+        fn SCardConnect(
+            context: PcscLong,
+            reader: *const u8,
+            share_mode: PcscDword,
+            preferred_protocols: PcscDword,
+            card: *mut PcscLong,
+            active_protocol: *mut PcscDword,
+        ) -> PcscLong;
+        fn SCardDisconnect(card: PcscLong, disposition: PcscDword) -> PcscLong;
+        fn SCardTransmit(
+            card: PcscLong,
+            send_pci: *const ScardIoRequest,
+            send_buffer: *const u8,
+            send_length: PcscDword,
+            recv_pci: *mut ScardIoRequest,
+            recv_buffer: *mut u8,
+            recv_length: *mut PcscDword,
+        ) -> PcscLong;
+    }
+
+    pub(super) fn load() -> Option<PcscApi> {
+        Some(PcscApi {
+            _handle: ptr::null_mut(),
+            establish_context: SCardEstablishContext,
+            release_context: SCardReleaseContext,
+            list_readers: SCardListReaders,
+            connect: SCardConnect,
+            disconnect: SCardDisconnect,
+            transmit: SCardTransmit,
+        })
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn load_api() -> Option<PcscApi> {
+    system::load()
+}
+
 fn api() -> Option<&'static PcscApi> {
     static API: OnceLock<Option<PcscApi>> = OnceLock::new();
     API.get_or_init(load_api).as_ref()
 }
 
-fn code(rc: c_long) -> u32 {
+fn code(rc: PcscLong) -> u32 {
     rc as u32
 }
 
@@ -186,7 +286,7 @@ fn code_description(code: u32) -> &'static str {
         SCARD_E_PROTO_MISMATCH => "protocol mismatch",
         SCARD_E_NOT_TRANSACTED => "transaction failed",
         SCARD_E_READER_UNAVAILABLE => "reader unavailable",
-        SCARD_E_NO_SERVICE => "PC/SC service (pcscd) is not running",
+        SCARD_E_NO_SERVICE => "PC/SC service is not running",
         SCARD_E_NO_READERS_AVAILABLE => "no PC/SC readers available",
         SCARD_W_REMOVED_CARD => "card was removed",
         SCARD_W_RESET_CARD => "card was reset",
@@ -194,7 +294,18 @@ fn code_description(code: u32) -> &'static str {
     }
 }
 
-fn pcsc_error(operation: &str, rc: c_long) -> Error {
+fn pcsc_unavailable_error() -> Error {
+    #[cfg(target_os = "linux")]
+    {
+        Error::NoDevice("PC/SC library libpcsclite is not available on this system".into())
+    }
+    #[cfg(target_os = "macos")]
+    {
+        Error::NoDevice("Apple PCSC.framework is not available on this system".into())
+    }
+}
+
+fn pcsc_error(operation: &str, rc: PcscLong) -> Error {
     let code = code(rc);
     Error::Transport(format!(
         "{operation} failed (0x{code:08X}: {})",
@@ -202,8 +313,8 @@ fn pcsc_error(operation: &str, rc: c_long) -> Error {
     ))
 }
 
-fn list_pcsc_readers(api: &PcscApi, context: c_long) -> Result<Vec<String>> {
-    let mut len: c_ulong = 0;
+fn list_pcsc_readers(api: &PcscApi, context: PcscLong) -> Result<Vec<String>> {
+    let mut len: PcscDword = 0;
     // SAFETY: null buffers with a valid length pointer are the documented
     // way to query the multi-string size.
     let rc = unsafe {
@@ -211,7 +322,7 @@ fn list_pcsc_readers(api: &PcscApi, context: c_long) -> Result<Vec<String>> {
             context,
             ptr::null(),
             ptr::null_mut(),
-            &mut len as *mut c_ulong,
+            &mut len as *mut PcscDword,
         )
     };
     if rc != SCARD_S_SUCCESS && code(rc) != SCARD_E_INSUFFICIENT_BUFFER {
@@ -226,7 +337,7 @@ fn list_pcsc_readers(api: &PcscApi, context: c_long) -> Result<Vec<String>> {
             context,
             ptr::null(),
             buf.as_mut_ptr(),
-            &mut len as *mut c_ulong,
+            &mut len as *mut PcscDword,
         )
     };
     if rc != SCARD_S_SUCCESS {
@@ -252,7 +363,7 @@ fn parse_reader_names(buf: &[u8]) -> Vec<String> {
     readers
 }
 
-fn select_reader(api: &PcscApi, context: c_long, spec: &str) -> Result<String> {
+fn select_reader(api: &PcscApi, context: PcscLong, spec: &str) -> Result<String> {
     let readers = list_pcsc_readers(api, context)?;
     if readers.is_empty() {
         return Err(Error::NoDevice(
@@ -275,33 +386,32 @@ fn select_reader(api: &PcscApi, context: c_long, spec: &str) -> Result<String> {
     Ok(readers.into_iter().next().expect("non-empty readers"))
 }
 
-/// ACR122U transport that sends PN532 pseudo-APDUs through `pcscd`.
+/// ACR122U transport that sends PN532 pseudo-APDUs through the platform PC/SC
+/// stack (`pcscd` on Linux, PCSC.framework on macOS).
 pub struct PcscAcr122 {
     api: &'static PcscApi,
-    context: Option<c_long>,
-    card: Option<c_long>,
-    protocol: c_ulong,
+    context: Option<PcscLong>,
+    card: Option<PcscLong>,
+    protocol: PcscDword,
     /// Payload queued by `send_command` until `receive_response` transmits it.
     pending: Vec<u8>,
 }
 
 impl PcscAcr122 {
     /// Opens the PC/SC-visible ACR122U matching `spec` (empty or a numeric
-    /// index). Returns an error if libpcsclite is missing, pcscd is not
-    /// running, or no ACR122U is registered with PC/SC.
+    /// index). Returns an error if the PC/SC library is missing, the PC/SC
+    /// service is not running, or no ACR122U is registered with PC/SC.
     pub fn open(spec: &str) -> Result<Self> {
-        let api = api().ok_or_else(|| {
-            Error::NoDevice("PC/SC library libpcsclite is not available on this system".into())
-        })?;
+        let api = api().ok_or_else(pcsc_unavailable_error)?;
 
-        let mut context: c_long = 0;
+        let mut context: PcscLong = 0;
         // SAFETY: valid out-pointer, no reserved arguments.
         let rc = unsafe {
             (api.establish_context)(
                 SCARD_SCOPE_SYSTEM,
                 ptr::null(),
                 ptr::null(),
-                &mut context as *mut c_long,
+                &mut context as *mut PcscLong,
             )
         };
         if rc != SCARD_S_SUCCESS {
@@ -319,17 +429,17 @@ impl PcscAcr122 {
         let reader_c = CString::new(reader.as_str())
             .map_err(|_| Error::Protocol("PC/SC reader name contains a NUL byte".into()))?;
 
-        let mut card: c_long = 0;
-        let mut protocol: c_ulong = SCARD_PROTOCOL_UNDEFINED;
+        let mut card: PcscLong = 0;
+        let mut protocol: PcscDword = SCARD_PROTOCOL_UNDEFINED;
         // SAFETY: all pointers are valid for the duration of the call.
         let rc = unsafe {
             (api.connect)(
                 context,
                 reader_c.as_ptr().cast::<u8>(),
-                SCARD_SHARE_DIRECT,
-                0,
-                &mut card as *mut c_long,
-                &mut protocol as *mut c_ulong,
+                SCARD_CONNECT_SHARE,
+                SCARD_CONNECT_PROTOCOLS,
+                &mut card as *mut PcscLong,
+                &mut protocol as *mut PcscDword,
             )
         };
         if rc != SCARD_S_SUCCESS {
@@ -337,6 +447,7 @@ impl PcscAcr122 {
             return Err(pcsc_error("SCardConnect", rc));
         }
 
+        #[allow(unused_mut)]
         let mut transport = Self {
             api,
             context: Some(context),
@@ -346,9 +457,14 @@ impl PcscAcr122 {
         };
         established.disarm();
         // PICC operating parameters: same bring-up the direct USB transport
-        // sends after ICC power-on. Best effort; some CCID drivers already
-        // configure the reader and reject the pseudo-APDU harmlessly.
-        let _ = transport.transmit_apdu(&[0xFF, 0x00, 0x51, 0x00, 0x00, 0x00]);
+        // sends after ICC power-on. Only raw direct mode on Linux needs this;
+        // Apple's PCSC.framework rejects the pseudo-APDU with
+        // SCARD_E_NOT_TRANSACTED and can leave the following transaction in a
+        // bad state, so skip it on macOS.
+        #[cfg(target_os = "linux")]
+        {
+            let _ = transport.transmit_apdu(&[0xFF, 0x00, 0x51, 0x00, 0x00, 0x00]);
+        }
         Ok(transport)
     }
 
@@ -358,32 +474,43 @@ impl PcscAcr122 {
         };
         let send_pci = ScardIoRequest {
             protocol: self.protocol,
-            pci_length: std::mem::size_of::<ScardIoRequest>() as c_ulong,
-        };
-        let mut recv_pci = ScardIoRequest {
-            protocol: 0,
-            pci_length: 0,
+            pci_length: std::mem::size_of::<ScardIoRequest>() as PcscDword,
         };
         let mut recv_buf = vec![0u8; 4096];
-        let mut recv_len = recv_buf.len() as c_ulong;
-        // SAFETY: buffers and lengths all refer to live allocations; the
-        // PC/SC library only writes into `recv_buf` up to `recv_len`.
-        let rc = unsafe {
-            (self.api.transmit)(
-                card,
-                &send_pci as *const ScardIoRequest,
-                apdu.as_ptr(),
-                apdu.len() as c_ulong,
-                &mut recv_pci as *mut ScardIoRequest,
-                recv_buf.as_mut_ptr(),
-                &mut recv_len as *mut c_ulong,
-            )
-        };
-        if rc != SCARD_S_SUCCESS {
-            return Err(pcsc_error("SCardTransmit", rc));
+        // Apple's USB CCID T=1 driver intermittently returns
+        // SCARD_E_NOT_TRANSACTED for an otherwise valid pseudo-APDU. Retrying
+        // the same frame on the same card handle recovers it without
+        // reconnecting or resetting the reader/card state.
+        let mut rc = SCARD_S_SUCCESS;
+        for attempt in 0..4 {
+            let mut recv_pci = ScardIoRequest {
+                protocol: 0,
+                pci_length: 0,
+            };
+            let mut recv_len = recv_buf.len() as PcscDword;
+            // SAFETY: buffers and lengths all refer to live allocations; the
+            // PC/SC library only writes into `recv_buf` up to `recv_len`.
+            rc = unsafe {
+                (self.api.transmit)(
+                    card,
+                    &send_pci as *const ScardIoRequest,
+                    apdu.as_ptr(),
+                    apdu.len() as PcscDword,
+                    &mut recv_pci as *mut ScardIoRequest,
+                    recv_buf.as_mut_ptr(),
+                    &mut recv_len as *mut PcscDword,
+                )
+            };
+            if rc == SCARD_S_SUCCESS {
+                recv_buf.truncate(recv_len as usize);
+                return Ok(recv_buf);
+            }
+            if code(rc) != SCARD_E_NOT_TRANSACTED || attempt == 3 {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(5));
         }
-        recv_buf.truncate(recv_len as usize);
-        Ok(recv_buf)
+        Err(pcsc_error("SCardTransmit", rc))
     }
 
     fn transmit_pseudo_apdu(&mut self, payload: &[u8]) -> Result<Vec<u8>> {
@@ -419,7 +546,7 @@ impl PcscAcr122 {
 
 struct ContextGuard<'a> {
     api: &'a PcscApi,
-    context: c_long,
+    context: PcscLong,
 }
 
 impl ContextGuard<'_> {
@@ -556,6 +683,16 @@ mod tests {
             vec!["ACS ACR122U PICC Interface 00 00".to_string()]
         );
         assert!(parse_reader_names(b"\0\0").is_empty());
+    }
+
+    #[test]
+    fn scard_io_request_matches_platform_layout() {
+        let expected = if cfg!(target_os = "macos") {
+            8
+        } else {
+            2 * std::mem::size_of::<std::ffi::c_ulong>()
+        };
+        assert_eq!(std::mem::size_of::<ScardIoRequest>(), expected);
     }
 
     #[test]

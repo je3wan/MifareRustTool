@@ -176,7 +176,7 @@ fn print_readers() {
         "The connected reader is detected automatically; `--device` is only needed to override it."
     );
     println!("UART devices can also be given directly, e.g. `--device /dev/ttyUSB0` or `--device pn532:/dev/ttyUSB0@115200`.");
-    println!("On Linux, ACR122U access automatically falls back to PC/SC when pcscd owns the USB interface; `--device pcsc` forces that transport.");
+    println!("On Linux and macOS, ACR122U access automatically falls back to PC/SC when the system PC/SC stack owns the USB interface; `--device pcsc` forces that transport.");
 }
 
 /// Launches the native GUI binary (`mifarerusttool-gui`) shipped next to this CLI.

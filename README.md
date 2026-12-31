@@ -29,9 +29,11 @@ There is no egui, no .NET/WinForms UI on other platforms, and no dependency on
   (8 hex digits) or a full 16-byte block 0 (32 hex digits). Unchecking the wipe
   option only rewrites the manufacturer block.
 - **ACR122U** over direct USB CCID (via `rusb`/libusb) — no `libnfc`, no PC/SC
-  daemon required. On Linux, if `pcscd` already owns the USB interface, the
-  tool automatically falls back to the PC/SC transport through `libpcsclite`
-  (loaded at runtime), so no root privileges or service restarts are needed.
+  daemon required. If the system PC/SC stack already owns the USB interface
+  (`pcscd` on Linux, `PCSC.framework` on macOS), the tool automatically falls
+  back to PC/SC through `libpcsclite` (loaded at runtime on Linux) or Apple's
+  native `PCSC.framework` (macOS), so no root privileges, service restarts,
+  security changes or driver changes are needed.
 - **PN532 V2.0** over UART (`serialport`, 115200 8N1).
 - **Automatic reader detection.** Every operation scans USB (all buses, including
   behind hubs) and serial ports. There is no reader selector in the GUI; `--device`
@@ -45,7 +47,7 @@ There is no egui, no .NET/WinForms UI on other platforms, and no dependency on
 ```
 src/                 Rust core library + CLI
   nfc/acr122.rs      ACR122U CCID/USB transport + automatic PC/SC fallback
-  nfc/pcsc.rs        ACR122U PC/SC transport via dlopen(libpcsclite) (Linux)
+  nfc/pcsc.rs        ACR122U PC/SC transport (Linux dlopen + macOS PCSC.framework)
   nfc/pn532.rs       PN532 command layer (shared by USB and UART)
   nfc/uart.rs        PN532 UART transport
   nfc/mock.rs        test simulator (feature = "simulator" only)
@@ -74,7 +76,9 @@ tests/               CLI and operation tests (require --features simulator)
 libusb is compiled from source and linked statically (`rusb` feature `vendored`),
 so the macOS and Windows builds do not need a preinstalled libusb. On Linux the
 PC/SC fallback loads `libpcsclite.so.1` at runtime with `dlopen`; it is not a
-build or link dependency, and direct USB/UART operation works without it.
+build or link dependency, and direct USB/UART operation works without it. On
+macOS the fallback links Apple's system `PCSC.framework`, which is present on
+every supported macOS installation.
 
 The Rust library crate, shared library (`libyamt.*`), header (`include/yamt_core.h`),
 `yamt_*` C symbols and `YAMT_*` environment variables keep their internal names
@@ -190,13 +194,16 @@ instead.
 - PN532 UART: available `/dev/ttyUSB*`, `/dev/ttyACM*`, `/dev/ttyAMA*` and
   `/dev/rfcomm*` ports are probed with the PN532 SAMConfiguration/firmware
   handshake.
-- **Linux PC/SC fallback (automatic).** If direct USB opening/claiming fails
-  with `Busy` or `Access` — typically because `pcscd` claimed the ACR122U
-  through usbfs — the tool loads `libpcsclite.so.1` at runtime and opens the
-  ACR122U via `SCardConnect(SCARD_SHARE_DIRECT, raw)` + `SCardTransmit` with
-  the same ACR122U PN532 pseudo-APDUs. Works behind USB hubs, needs no udev
-  rule, no root password and no service stops, and keeps PC/SC available to
-  other applications. `--device pcsc[:N]` forces this transport explicitly.
+- **PC/SC fallback (automatic, Linux and macOS).** If direct USB
+  opening/claiming fails with `Busy` or `Access` — typically because `pcscd`
+  on Linux or the system CCID/PC/SC stack on macOS claimed the ACR122U — the
+  tool opens the ACR122U through the platform PC/SC stack
+  (`libpcsclite.so.1` via `dlopen` on Linux, native `PCSC.framework` on macOS)
+  and sends the same ACR122U PN532 pseudo-APDUs with `SCardTransmit` (raw
+  direct mode on Linux, the shared PICC interface on macOS). Works behind USB
+  hubs, needs no udev rule, no root password, no security/driver changes and
+  no service stops, and keeps PC/SC available to other applications.
+  `--device pcsc[:N]` forces this transport explicitly.
 - `auto` tries each attached hardware reader in order (ACR122U first, then PN532
   UART). The GUI header shows the detected reader; **Rescan** re-runs detection.
 
@@ -254,7 +261,7 @@ Options:
 ```
 
 `--device` accepts `auto`, `acr122[:N|:usb:BUS:ADDR|:VID:PID]`,
-`pcsc[:N]` (Linux PC/SC transport), `pn532[:/dev/ttyUSB0[@baud]]`, `uart:...`,
+`pcsc[:N]` (Linux/macOS PC/SC transport), `pn532[:/dev/ttyUSB0[@baud]]`, `uart:...`,
 or a device path such as `/dev/ttyUSB0`. In normal use none of this is needed:
 the reader is detected automatically and the working transport is chosen for
 you.
