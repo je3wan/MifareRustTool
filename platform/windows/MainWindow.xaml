@@ -1,0 +1,282 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="YamtGui.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:YamtGui"
+    Title="MifareLinuxTool v1.4.0">
+
+    <Grid x:Name="RootGrid" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Menu bar -->
+        <MenuBar Grid.Row="0">
+            <MenuBarItem Title="File">
+                <MenuFlyoutItem Text="Exit" Click="OnExitClick" />
+            </MenuBarItem>
+            <MenuBarItem Title="Help">
+                <MenuFlyoutItem Text="About MifareLinuxTool" Click="OnAboutClick" />
+            </MenuBarItem>
+        </MenuBar>
+
+        <!-- Header -->
+        <Border Grid.Row="1" Padding="20,12" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                BorderThickness="0,0,0,1">
+            <Grid ColumnSpacing="14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Image Grid.Column="0" Source="Assets/logo.png" Width="56" Height="56" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                    <TextBlock Text="MifareLinuxTool" FontSize="24" FontWeight="SemiBold" />
+                    <TextBlock Text="MIFARE Classic S50 1K  -  ACR122U USB / PN532 V2.0"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="4" HorizontalAlignment="Right">
+                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                        <Ellipse x:Name="ReaderDot" Width="10" Height="10" Fill="Gray" VerticalAlignment="Center" />
+                        <TextBlock x:Name="ReaderText" Text="Detecting reader..." VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="320" />
+                        <Button x:Name="BtnRescan" Content="Rescan" Click="OnRescanClick" />
+                    </StackPanel>
+                    <TextBlock Text="Reader is detected automatically" FontSize="12" HorizontalAlignment="Right"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Tabs -->
+        <Pivot Grid.Row="2" x:Name="Tabs">
+            <PivotItem Header="Identify">
+                <Grid Margin="20,8,20,10" RowSpacing="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" TextWrapping="Wrap"
+                               Text="Reads the tag UID, BCC, SAK, ATQA and access conditions without modifying the tag." />
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
+                        <Button x:Name="BtnIdentify" Content="Identify Tag" Style="{StaticResource AccentButtonStyle}"
+                                MinWidth="150" Click="OnIdentifyClick" />
+                        <Button Content="Clear Log" Tag="0" Click="OnClearLogClick" MinWidth="110" />
+                    </StackPanel>
+                    <ListView Grid.Row="2" x:Name="LogIdentify" SelectionMode="None"
+                              Background="{ThemeResource LayerFillColorDefaultBrush}"
+                              BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="6">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="MinHeight" Value="0" />
+                                <Setter Property="Padding" Value="6,1,6,1" />
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="local:LogEntry">
+                                <TextBlock Text="{x:Bind Text}" Foreground="{x:Bind Brush}" FontFamily="Consolas"
+                                           FontSize="12" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </Grid>
+            </PivotItem>
+
+            <PivotItem Header="Read">
+                <Grid Margin="20,8,20,10" RowSpacing="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" TextWrapping="Wrap"
+                               Text="Reads the full 1024-byte tag and saves it as a .dump file. Saved dumps always carry unlocked access conditions." />
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
+                        <Button x:Name="BtnRead" Content="Read Tag" Style="{StaticResource AccentButtonStyle}"
+                                MinWidth="150" Click="OnReadClick" />
+                        <Button x:Name="BtnOpenDumps" Content="Open Dumps Folder" MinWidth="150" Click="OnOpenDumpsClick" />
+                        <Button Content="Clear Log" Tag="1" Click="OnClearLogClick" MinWidth="110" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="2" Spacing="2">
+                        <TextBlock x:Name="DumpsLabel" FontSize="12"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" IsTextSelectionEnabled="True" />
+                        <TextBlock x:Name="LastSavedLabel" FontSize="12" Visibility="Collapsed"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <ListView Grid.Row="3" x:Name="LogRead" SelectionMode="None"
+                              Background="{ThemeResource LayerFillColorDefaultBrush}"
+                              BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="6">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="MinHeight" Value="0" />
+                                <Setter Property="Padding" Value="6,1,6,1" />
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="local:LogEntry">
+                                <TextBlock Text="{x:Bind Text}" Foreground="{x:Bind Brush}" FontFamily="Consolas"
+                                           FontSize="12" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </Grid>
+            </PivotItem>
+
+            <PivotItem Header="Write">
+                <Grid Margin="20,8,20,10" RowSpacing="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" TextWrapping="Wrap"
+                               Text="Writes a .dump file to the tag. Gen1, Gen1A, Gen1B and Gen2 CUID tags are handled automatically." />
+                    <Grid Grid.Row="1" ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Dump file:" VerticalAlignment="Center" />
+                        <TextBox Grid.Column="1" x:Name="TxtDumpPath" IsReadOnly="True"
+                                 PlaceholderText="Select a .dump file..." VerticalAlignment="Center" />
+                        <Button Grid.Column="2" x:Name="BtnBrowse" Content="Browse..." Click="OnBrowseClick" />
+                        <Button Grid.Column="3" x:Name="BtnClearDump" Content="Clear" Click="OnClearDumpClick" IsEnabled="False" />
+                    </Grid>
+                    <TextBlock Grid.Row="2" x:Name="WriteSummary" Text="No dump selected." TextWrapping="Wrap"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8">
+                        <Button x:Name="BtnWrite" Content="Write Dump" Style="{StaticResource AccentButtonStyle}"
+                                MinWidth="150" Click="OnWriteClick" />
+                        <Button Content="Clear Log" Tag="2" Click="OnClearLogClick" MinWidth="110" />
+                    </StackPanel>
+                    <ListView Grid.Row="4" x:Name="LogWrite" SelectionMode="None"
+                              Background="{ThemeResource LayerFillColorDefaultBrush}"
+                              BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="6">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="MinHeight" Value="0" />
+                                <Setter Property="Padding" Value="6,1,6,1" />
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="local:LogEntry">
+                                <TextBlock Text="{x:Bind Text}" Foreground="{x:Bind Brush}" FontFamily="Consolas"
+                                           FontSize="12" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </Grid>
+            </PivotItem>
+
+            <PivotItem Header="Reset">
+                <Grid Margin="20,8,20,10" RowSpacing="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" TextWrapping="Wrap"
+                               Text="Resets the tag by clearing its data blocks. This cannot be undone." />
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
+                        <Button x:Name="BtnReset" Content="Reset Tag" Style="{StaticResource AccentButtonStyle}"
+                                MinWidth="150" Click="OnResetClick" />
+                        <Button Content="Clear Log" Tag="3" Click="OnClearLogClick" MinWidth="110" />
+                    </StackPanel>
+                    <ListView Grid.Row="2" x:Name="LogReset" SelectionMode="None"
+                              Background="{ThemeResource LayerFillColorDefaultBrush}"
+                              BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="6">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="MinHeight" Value="0" />
+                                <Setter Property="Padding" Value="6,1,6,1" />
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="local:LogEntry">
+                                <TextBlock Text="{x:Bind Text}" Foreground="{x:Bind Brush}" FontFamily="Consolas"
+                                           FontSize="12" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </Grid>
+            </PivotItem>
+
+            <PivotItem Header="Format">
+                <Grid Margin="20,8,20,10" RowSpacing="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" TextWrapping="Wrap"
+                               Text="Factory formats a Gen1A or Gen1B UID Changeable tag. Leave the field empty for the default UID 01234567, enter 8 hex digits for a new 4-byte UID, or 32 hex digits for a full 16-byte block 0." />
+                    <Grid Grid.Row="1" ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="New UID / Block 0:" VerticalAlignment="Center" />
+                        <TextBox Grid.Column="1" x:Name="TxtFormat" MaxLength="32" FontFamily="Consolas"
+                                 PlaceholderText="Optional: 8 hex digits (UID) or 32 hex digits (block 0)"
+                                 TextChanged="OnFormatTextChanged" />
+                    </Grid>
+                    <CheckBox Grid.Row="2" x:Name="ChkWipe" IsChecked="True"
+                              Content="Wipe tag and restore blank trailers (factory format)" />
+                    <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8">
+                        <Button x:Name="BtnFormat" Content="Format Tag" Style="{StaticResource AccentButtonStyle}"
+                                MinWidth="150" Click="OnFormatClick" />
+                        <Button Content="Clear Log" Tag="4" Click="OnClearLogClick" MinWidth="110" />
+                    </StackPanel>
+                    <ListView Grid.Row="4" x:Name="LogFormat" SelectionMode="None"
+                              Background="{ThemeResource LayerFillColorDefaultBrush}"
+                              BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="6">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="MinHeight" Value="0" />
+                                <Setter Property="Padding" Value="6,1,6,1" />
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="local:LogEntry">
+                                <TextBlock Text="{x:Bind Text}" Foreground="{x:Bind Brush}" FontFamily="Consolas"
+                                           FontSize="12" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </Grid>
+            </PivotItem>
+        </Pivot>
+
+        <!-- Status bar -->
+        <Border Grid.Row="3" Padding="14,6" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                BorderThickness="0,1,0,0">
+            <Grid ColumnSpacing="10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" x:Name="StatusText" Text="Ready" FontSize="12" VerticalAlignment="Center" />
+                <ProgressRing Grid.Column="1" x:Name="BusyRing" Width="16" Height="16" IsActive="False" Visibility="Collapsed" />
+                <TextBlock Grid.Column="2" x:Name="VersionText" FontSize="12" VerticalAlignment="Center"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

@@ -1,0 +1,12 @@
+# MifareLinuxTool - reader permissions.
+# Install as /etc/udev/rules.d/99-mifarelinuxtool.rules, then run:
+#   sudo udevadm control --reload && sudo udevadm trigger
+#
+# ACR122U USB NFC readers (ACS, CCID interface)
+SUBSYSTEM=="usb", ATTR{idVendor}=="072f", ATTR{idProduct}=="2200", MODE="0664", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="072f", ATTR{idProduct}=="2214", MODE="0664", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="072f", ATTR{idProduct}=="90cc", MODE="0664", TAG+="uaccess"
+
+# PN532 V2.0 UART bridges
+KERNEL=="ttyUSB*", MODE="0660", TAG+="uaccess"
+KERNEL=="ttyACM*", MODE="0660", TAG+="uaccess"

@@ -1,0 +1,40 @@
+[package]
+name = "yamt"
+version = "1.4.0"
+edition = "2021"
+description = "MifareLinuxTool - native cross-platform MIFARE Classic S50 1K utility"
+publish = false
+
+[[bin]]
+name = "mifarelinuxtool"
+path = "src/main.rs"
+
+[lib]
+name = "yamt"
+# rlib: Rust CLI + tests; staticlib / cdylib: C ABI for the native GUIs.
+crate-type = ["rlib", "staticlib", "cdylib"]
+
+[features]
+default = []
+# Protocol-accurate simulator used only by the test-suite and hardware-free QA.
+# Release builds of the application and every native GUI leave this disabled.
+simulator = []
+
+[dependencies]
+clap = { version = "4.6", features = ["derive"] }
+# `vendored` compiles libusb from source and links it statically, so the
+# Windows and macOS builds have no system libusb dependency.
+rusb = { version = "0.9.4", features = ["vendored"] }
+serialport = "4.10"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+
+# Runtime `dlopen` of libpcsclite for the Linux PC/SC fallback. There is no
+# link-time dependency: systems without libpcsclite still build and run the
+# direct USB and UART transports.
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true

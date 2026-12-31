@@ -1,0 +1,15 @@
+# Local checkout of the upstream project kept for reference; never publish it.
+/YetAnotherMifareTool/
+/AGENTS.md
+
+# Build output
+/target/
+/dumps/
+/platform/linux-qt/build*/
+/platform/macos/build/
+/platform/windows/build/
+
+# Local runtime/test artifacts
+*.dump
+*.user
+.DS_Store
