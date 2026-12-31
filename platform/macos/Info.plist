@@ -5,17 +5,17 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleDisplayName</key>
-    <string>MifareLinuxTool</string>
+    <string>MifareRustTool</string>
     <key>CFBundleExecutable</key>
-    <string>MifareLinuxTool</string>
+    <string>MifareRustTool</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
-    <string>org.mifarelinuxtool.MifareLinuxTool</string>
+    <string>org.mifarerusttool.MifareRustTool</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>MifareLinuxTool</string>
+    <string>MifareRustTool</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
@@ -29,6 +29,6 @@
     <key>NSPrincipalClass</key>
     <string>NSApplication</string>
     <key>NSHumanReadableCopyright</key>
-    <string>MifareLinuxTool - native cross-platform MIFARE Classic S50 1K utility</string>
+    <string>MifareRustTool - native cross-platform MIFARE Classic S50 1K utility</string>
 </dict>
 </plist>

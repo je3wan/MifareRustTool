@@ -1,11 +1,11 @@
 [Desktop Entry]
 Type=Application
-Name=MifareLinuxTool
+Name=MifareRustTool
 GenericName=MIFARE NFC Tool
 Comment=Read, write, reset and format MIFARE Classic S50 1K tags
-Exec=mifarelinuxtool-gui
-Icon=mifarelinuxtool
+Exec=mifarerusttool-gui
+Icon=mifarerusttool
 Terminal=false
 Categories=Utility;Electronics;
-Keywords=NFC;MIFARE;ACR122U;PN532;MifareLinuxTool;
+Keywords=NFC;MIFARE;ACR122U;PN532;MifareRustTool;
 StartupNotify=true

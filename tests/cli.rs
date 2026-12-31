@@ -1,5 +1,5 @@
 #![cfg(feature = "simulator")]
-//! Command-line interface tests. Each case spawns the real `mifarelinuxtool` binary and
+//! Command-line interface tests. Each case spawns the real `mifarerusttool` binary and
 //! checks stdout, stderr and the exit code.
 
 use std::io::Write;
@@ -10,7 +10,7 @@ use yamt::crypto::calculate_key_a;
 use yamt::mifare::{DEFAULT_ACS, DUMP_SIZE, UNLOCKED_ACS};
 
 fn yamt() -> Command {
-    Command::new(env!("CARGO_BIN_EXE_mifarelinuxtool"))
+    Command::new(env!("CARGO_BIN_EXE_mifarerusttool"))
 }
 
 fn run(args: &[&str]) -> Output {

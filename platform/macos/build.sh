@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Builds MifareLinuxTool.app (SwiftUI front-end + Rust static library) on macOS.
+# Builds MifareRustTool.app (SwiftUI front-end + Rust static library) on macOS.
 #
-#   ./build.sh                    release build in platform/macos/build/MifareLinuxTool.app
+#   ./build.sh                    release build in platform/macos/build/MifareRustTool.app
 #   YAMT_SIMULATOR=1 ./build.sh   QA build with the test simulator compiled in
 #
 # Requirements: Xcode command line tools (swiftc), Rust toolchain, CMake not needed.
@@ -10,7 +10,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 BUILD_DIR="${BUILD_DIR:-$HERE/build}"
-APP="$BUILD_DIR/MifareLinuxTool.app"
+APP="$BUILD_DIR/MifareRustTool.app"
 
 ARCH="${YAMT_ARCH:-$(uname -m)}"
 case "$ARCH" in
@@ -60,7 +60,7 @@ xcrun swiftc -O -swift-version 5 -parse-as-library \
     -framework AppKit -framework SwiftUI \
     -framework IOKit -framework CoreFoundation -framework Security \
     "$HERE"/Sources/*.swift "$STATIC_LIB" \
-    -liconv -lobjc -o "$APP/Contents/MacOS/MifareLinuxTool"
+    -liconv -lobjc -o "$APP/Contents/MacOS/MifareRustTool"
 
 echo "==> Ad-hoc code signing"
 codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || echo "warning: ad-hoc codesign failed" >&2

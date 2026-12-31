@@ -1,4 +1,4 @@
-//! High-level MifareLinuxTool operations shared by the GUI and the CLI.
+//! High-level MifareRustTool operations shared by the GUI and the CLI.
 //!
 //! The flow of every operation mirrors the original WinForms `MainForm`:
 //! open the reader, initialize it as an initiator, select a card, identify the
@@ -35,7 +35,7 @@ pub const CONNECT_FAILED_MESSAGE: &str = "Failed to connect to NFC reader.";
 pub const INIT_FAILED_MESSAGE: &str = "Failed to initialize NFC reader.";
 
 /// Intro banner shown in the Identify log when the GUI starts.
-pub const WELCOME_MESSAGE: &str = "\n\nMifareLinuxTool supports ACR122U and PN532 V2.0 NFC devices.\nYou can read, write, reset and format MIFARE S50 1K Gen1 UID Unlocked, Gen1 UID Locked, Gen1A, Gen1B and Gen2 CUID tags.\n";
+pub const WELCOME_MESSAGE: &str = "\n\nMifareRustTool supports ACR122U and PN532 V2.0 NFC devices.\nYou can read, write, reset and format MIFARE S50 1K Gen1 UID Unlocked, Gen1 UID Locked, Gen1A, Gen1B and Gen2 CUID tags.\n";
 
 /// Card details gathered by the common preparation step.
 #[derive(Clone, Debug)]

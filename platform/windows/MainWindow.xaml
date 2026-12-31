@@ -4,7 +4,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:YamtGui"
-    Title="MifareLinuxTool v1.4.0">
+    Title="MifareRustTool v1.4.0">
 
     <Grid x:Name="RootGrid" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
         <Grid.RowDefinitions>
@@ -20,7 +20,7 @@
                 <MenuFlyoutItem Text="Exit" Click="OnExitClick" />
             </MenuBarItem>
             <MenuBarItem Title="Help">
-                <MenuFlyoutItem Text="About MifareLinuxTool" Click="OnAboutClick" />
+                <MenuFlyoutItem Text="About MifareRustTool" Click="OnAboutClick" />
             </MenuBarItem>
         </MenuBar>
 
@@ -35,7 +35,7 @@
                 </Grid.ColumnDefinitions>
                 <Image Grid.Column="0" Source="Assets/logo.png" Width="56" Height="56" />
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                    <TextBlock Text="MifareLinuxTool" FontSize="24" FontWeight="SemiBold" />
+                    <TextBlock Text="MifareRustTool" FontSize="24" FontWeight="SemiBold" />
                     <TextBlock Text="MIFARE Classic S50 1K  -  ACR122U USB / PN532 V2.0"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 </StackPanel>

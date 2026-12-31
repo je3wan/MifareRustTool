@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the Rust core + Qt6 GUI and installs MifareLinuxTool on Linux.
+# Builds the Rust core + Qt6 GUI and installs MifareRustTool on Linux.
 #
 #   ./install-linux.sh            install to /usr/local (needs sudo for install)
 #   PREFIX=$HOME/.local ./install-linux.sh   per-user install (no sudo)
@@ -32,16 +32,16 @@ if [ "$PREFIX" = "/usr/local" ] || [ "$PREFIX" = "/usr" ]; then
 else
     # Per-user install: skip the udev rule (needs root) and refresh caches.
     cmake --install "$BUILD_DIR" --component Unspecified 2>/dev/null || cmake --install "$BUILD_DIR"
-    rm -f "$PREFIX/lib/udev/rules.d/99-mifarelinuxtool.rules" 2>/dev/null || true
+    rm -f "$PREFIX/lib/udev/rules.d/99-mifarerusttool.rules" 2>/dev/null || true
     if command -v update-desktop-database >/dev/null 2>&1; then
         update-desktop-database "$PREFIX/share/applications" 2>/dev/null || true
     fi
     echo
-    echo "Installed to $PREFIX/bin/mifarelinuxtool and $PREFIX/bin/mifarelinuxtool-gui."
+    echo "Installed to $PREFIX/bin/mifarerusttool and $PREFIX/bin/mifarerusttool-gui."
     echo "Make sure $PREFIX/bin is on PATH."
-    echo "Reader permissions: install assets/99-mifarelinuxtool.rules as root:"
-    echo "  sudo cp \"$ROOT/assets/99-mifarelinuxtool.rules\" /etc/udev/rules.d/"
+    echo "Reader permissions: install assets/99-mifarerusttool.rules as root:"
+    echo "  sudo cp \"$ROOT/assets/99-mifarerusttool.rules\" /etc/udev/rules.d/"
     echo "  sudo udevadm control --reload && sudo udevadm trigger"
 fi
 
-echo "Done. Run 'mifarelinuxtool' (GUI) or 'mifarelinuxtool --help' (CLI)."
+echo "Done. Run 'mifarerusttool' (GUI) or 'mifarerusttool --help' (CLI)."

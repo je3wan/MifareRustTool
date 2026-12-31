@@ -1,8 +1,8 @@
-# MifareLinuxTool — native cross-platform MIFARE Classic S50 1K tool
+# MifareRustTool — native cross-platform MIFARE Classic S50 1K tool
 
-[![Build](https://github.com/je3wan/MifareLinuxTool/actions/workflows/build.yml/badge.svg)](https://github.com/je3wan/MifareLinuxTool/actions/workflows/build.yml)
+[![Build](https://github.com/je3wan/MifareRustTool/actions/workflows/build.yml/badge.svg)](https://github.com/je3wan/MifareRustTool/actions/workflows/build.yml)
 
-MifareLinuxTool reads, writes, resets and formats MIFARE Classic S50 1K tags
+MifareRustTool reads, writes, resets and formats MIFARE Classic S50 1K tags
 over ACR122U USB and PN532 V2.0 UART readers. It is a native cross-platform
 rewrite of the original Yet Another Mifare Tool (YAMT) v1.4.0 (see
 [Credits and license](#credits-and-license)).
@@ -14,7 +14,7 @@ The network/protocol core is Rust. The user interfaces are native per platform:
 | Linux | Qt6 Widgets (follows the KDE/Breeze platform theme) | `platform/linux-qt/` |
 | macOS | SwiftUI | `platform/macos/` |
 | Windows | WinUI 3 (Windows App SDK, C#) | `platform/windows/` |
-| CLI / core | Rust (`mifarelinuxtool`) | `src/` |
+| CLI / core | Rust (`mifarerusttool`) | `src/` |
 
 There is no egui, no .NET/WinForms UI on other platforms, and no dependency on
 `libnfc.dll` on Windows.
@@ -79,7 +79,7 @@ build or link dependency, and direct USB/UART operation works without it.
 The Rust library crate, shared library (`libyamt.*`), header (`include/yamt_core.h`),
 `yamt_*` C symbols and `YAMT_*` environment variables keep their internal names
 for ABI and test compatibility; the installed application and binaries are
-named `mifarelinuxtool` / `mifarelinuxtool-gui` / `MifareLinuxTool`.
+named `mifarerusttool` / `mifarerusttool-gui` / `MifareRustTool`.
 
 ## Build
 
@@ -89,23 +89,23 @@ workflow run:
 
 | Artifact | Contents |
 | --- | --- |
-| `MifareLinuxTool-linux-x86_64` | Staged Linux install tree (CLI, Qt6 GUI, `libyamt.so`, desktop entry, icons, udev rule) |
-| `MifareLinuxTool-macos-arm64` | `MifareLinuxTool.app` for Apple Silicon |
-| `MifareLinuxTool-macos-x86_64` | `MifareLinuxTool.app` for Intel Macs |
-| `MifareLinuxTool-windows-x64` | Unpackaged self-contained WinUI 3 app with `yamt.dll` |
+| `MifareRustTool-linux-x86_64` | Staged Linux install tree (CLI, Qt6 GUI, `libyamt.so`, desktop entry, icons, udev rule) |
+| `MifareRustTool-macos-arm64` | `MifareRustTool.app` for Apple Silicon |
+| `MifareRustTool-macos-x86_64` | `MifareRustTool.app` for Intel Macs |
+| `MifareRustTool-windows-x64` | Unpackaged self-contained WinUI 3 app with `yamt.dll` |
 
 ### Core library and CLI
 
 ```sh
 cargo build --release
-./target/release/mifarelinuxtool --help
-./target/release/mifarelinuxtool list-devices
-./target/release/mifarelinuxtool identify          # auto-detects the connected reader
+./target/release/mifarerusttool --help
+./target/release/mifarerusttool list-devices
+./target/release/mifarerusttool identify          # auto-detects the connected reader
 ```
 
 The release build produces:
 
-- `target/release/mifarelinuxtool` — CLI binary
+- `target/release/mifarerusttool` — CLI binary
 - `target/release/libyamt.so` / `.dylib` / `yamt.dll` — shared core for the GUIs
 - `target/release/libyamt.a` — static core for the macOS SwiftUI bundle
 
@@ -114,10 +114,10 @@ The release build produces:
 ```sh
 cmake -S platform/linux-qt -B platform/linux-qt/build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build platform/linux-qt/build
-./platform/linux-qt/build/mifarelinuxtool-gui
+./platform/linux-qt/build/mifarerusttool-gui
 ```
 
-Or build and install (CMake installs `mifarelinuxtool`, `mifarelinuxtool-gui`,
+Or build and install (CMake installs `mifarerusttool`, `mifarerusttool-gui`,
 `libyamt.so`, the desktop entry, the hicolor icons and the udev rule):
 
 ```sh
@@ -127,19 +127,19 @@ PREFIX=$HOME/.local ./platform/linux-qt/install-linux.sh  # per-user install
 
 The Qt UI uses the platform theme (Breeze/KDE on Plasma, Adwaita/GNOME on GNOME)
 so it looks native. It shows the auto-detected reader in the header (e.g.
-`ACR122U - bus 1 addr 9`), and `mifarelinuxtool` with no subcommand launches the
-sibling `mifarelinuxtool-gui` binary.
+`ACR122U - bus 1 addr 9`), and `mifarerusttool` with no subcommand launches the
+sibling `mifarerusttool-gui` binary.
 
 ### macOS (SwiftUI)
 
 ```sh
 ./platform/macos/build.sh
-open platform/macos/build/MifareLinuxTool.app
+open platform/macos/build/MifareRustTool.app
 ```
 
 `build.sh` compiles the Rust static library for the host architecture, compiles
 the SwiftUI sources with a bridging header to `include/yamt_core.h`, assembles
-`MifareLinuxTool.app` (Info.plist, icon, generated `.icns`) and ad-hoc signs it.
+`MifareRustTool.app` (Info.plist, icon, generated `.icns`) and ad-hoc signs it.
 Untested on this Linux host: the project files and build script are complete,
 but a macOS machine is required to compile and run them.
 
@@ -147,34 +147,34 @@ but a macOS machine is required to compile and run them.
 
 ```powershell
 .\platform\windows\build.ps1
-.\platform\windows\build\publish-x64\MifareLinuxTool.exe
+.\platform\windows\build\publish-x64\MifareRustTool.exe
 ```
 
 `build.ps1` builds `yamt.dll` for the MSVC target, publishes the unpackaged,
 self-contained WinUI 3 app (`WindowsPackageType=None`,
 `WindowsAppSDKSelfContained=true`) and copies `yamt.dll` next to
-`MifareLinuxTool.exe`. Untested on this Linux host: the C#/XAML project is
+`MifareRustTool.exe`. Untested on this Linux host: the C#/XAML project is
 complete, but Windows is required to compile and run it.
 
 ## Reader permissions and pcscd (Linux)
 
-The udev rule in `assets/99-mifarelinuxtool.rules` grants the active session
+The udev rule in `assets/99-mifarerusttool.rules` grants the active session
 access (`TAG+="uaccess"`) to ACR122U USB readers (`072f:2200`, `072f:2214`,
 `072f:90cc`) and PN532 UART ports (`ttyUSB*`, `ttyACM*`). It is installed by
 CMake/`install-linux.sh`; manually:
 
 ```sh
-sudo cp assets/99-mifarelinuxtool.rules /etc/udev/rules.d/99-mifarelinuxtool.rules
+sudo cp assets/99-mifarerusttool.rules /etc/udev/rules.d/99-mifarerusttool.rules
 sudo udevadm control --reload && sudo udevadm trigger
 ```
 
 The rule is only needed for the direct USB path (systems without `pcscd`, or
 when forcing `--device acr122`). Desktops that run `pcscd` work without it:
-`pcscd` claims the reader through usbfs, and MifareLinuxTool uses the PC/SC
+`pcscd` claims the reader through usbfs, and MifareRustTool uses the PC/SC
 fallback described below. This is the common reason a reader appears to work
 only on one port (or only after running a script such as `direct-usb.sh`): the
 helper script stops `pcscd` with `sudo`, which is disruptive, requires an
-interactive terminal and is specific to one init system. MifareLinuxTool does
+interactive terminal and is specific to one init system. MifareRustTool does
 not do that — it talks to the reader through the already-running PC/SC service
 instead.
 
@@ -226,7 +226,7 @@ directory and point the FFI layer at a simulator connection (only honoured in
 cmake -S platform/linux-qt -B platform/linux-qt/build-sim -G Ninja \
       -DCMAKE_BUILD_TYPE=Release -DYAMT_SIMULATOR=ON
 cmake --build platform/linux-qt/build-sim
-YAMT_SIMULATOR_CONNECTION=mock:gen1a:01020304 ./platform/linux-qt/build-sim/mifarelinuxtool-gui
+YAMT_SIMULATOR_CONNECTION=mock:gen1a:01020304 ./platform/linux-qt/build-sim/mifarerusttool-gui
 ```
 
 Mock connection strings: `mock[:kind[:uid8hex]]` where `kind` is one of `gen1`,
@@ -237,7 +237,7 @@ contains no simulator strings.
 ## CLI
 
 ```
-mifarelinuxtool [OPTIONS] [COMMAND]
+mifarerusttool [OPTIONS] [COMMAND]
 
 Commands:
   gui           Open the graphical interface (default when no command is given)
@@ -260,7 +260,7 @@ the reader is detected automatically and the working transport is chosen for
 you.
 
 CLI dumps are written to `<cwd or $YAMT_HOME>/dumps/`. Native GUIs write to
-`Documents/MifareLinuxTool/dumps/` and offer an **Open Dumps Folder** button.
+`Documents/MifareRustTool/dumps/` and offer an **Open Dumps Folder** button.
 
 ## Native FFI
 
@@ -302,18 +302,22 @@ Deviations:
   removed from product builds.
 - Fixed `ReadAccessConditions` deriving keys for the wrong sector in the
   original (uses the sector of the block being read).
-- The product is branded MifareLinuxTool and its UI text describes a general
+- The product is branded MifareRustTool and its UI text describes a general
   MIFARE Classic S50 1K tool; the original branding and game-specific wording
   were replaced.
 
 ## Credits and license
+
+**Author:** Jeewan
 
 **Credit:** this project is based on the code and operation flow of
 [Yet Another Mifare Tool (YAMT)](https://github.com/skylandersNFC/Yet-Another-Mifare-Tool)
 v1.4.0 by skylandersNFC. Thanks to the original author — this rewrite takes
 his code as its starting point and would not exist without it.
 
-MifareLinuxTool is released under the MIT License (see `LICENSE`). Third-party
+**AI assistance:** this project was developed with the assistance of AI.
+
+MifareRustTool is released under the MIT License (see `LICENSE`). Third-party
 components and their licenses — including the vendored libusb (LGPL-2.1) and
 serialport (MPL-2.0) — are listed in `THIRD-PARTY-NOTICES.md`, with license
 texts in `LICENSES/`.

@@ -18,7 +18,7 @@ public sealed class LogEntry
 public sealed partial class MainWindow : Window
 {
     private const string WelcomeMessage =
-        "\n\nMifareLinuxTool supports ACR122U and PN532 V2.0 NFC devices.\n" +
+        "\n\nMifareRustTool supports ACR122U and PN532 V2.0 NFC devices.\n" +
         "You can read, write, reset and format MIFARE S50 1K Gen1 UID Unlocked, Gen1 UID Locked, Gen1A, Gen1B and Gen2 CUID tags.\n";
 
     private const string ResetConfirmMessage =
@@ -59,7 +59,7 @@ public sealed partial class MainWindow : Window
 
         _client = new YamtClient();
         var documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-        var baseDir = Path.Combine(documents, "MifareLinuxTool");
+        var baseDir = Path.Combine(documents, "MifareRustTool");
         _dumpsDirectory = Path.Combine(baseDir, "dumps");
         _client.SetBaseDir(baseDir);
 
@@ -76,7 +76,7 @@ public sealed partial class MainWindow : Window
         };
 
         DumpsLabel.Text = "Dumps are saved to " + _dumpsDirectory;
-        VersionText.Text = "MifareLinuxTool v" + YamtClient.Version();
+        VersionText.Text = "MifareRustTool v" + YamtClient.Version();
 
         _client.LogReceived += (level, message) =>
         {
@@ -380,12 +380,15 @@ public sealed partial class MainWindow : Window
         var dialog = new ContentDialog
         {
             XamlRoot = RootGrid.XamlRoot,
-            Title = "About MifareLinuxTool",
-            Content = "MifareLinuxTool\nVersion " + YamtClient.Version() + "\n\n" +
+            Title = "About MifareRustTool",
+            Content = "MifareRustTool\nVersion " + YamtClient.Version() + "\n\n" +
                       "Native WinUI 3 front-end for MIFARE Classic S50 1K tags on ACR122U (USB) " +
                       "and PN532 V2.0 (UART) readers.\n\n" +
                       "Supports Gen1 UID Locked, Gen1A UID Changeable, Gen1B UID Changeable and " +
-                      "Gen2 CUID tags.",
+                      "Gen2 CUID tags.\n\n" +
+                      "Author: Jeewan\n" +
+                      "Based on Yet Another Mifare Tool (YAMT) by skylandersNFC.\n" +
+                      "Developed with the assistance of AI.",
             CloseButtonText = "Close",
             DefaultButton = ContentDialogButton.Close,
         };

@@ -30,7 +30,7 @@ add_custom_command(
     COMMAND "${CARGO_EXECUTABLE}" ${CARGO_BASE_ARGS}
     WORKING_DIRECTORY "${YAMT_REPO}"
     DEPENDS ${YAMT_CORE_SOURCES} "${YAMT_REPO}/Cargo.toml"
-    COMMENT "Building the MifareLinuxTool Rust core library (libyamt.so)"
+    COMMENT "Building the MifareRustTool Rust core library (libyamt.so)"
     VERBATIM
 )
 add_custom_target(yamt_core_build ALL DEPENDS "${YAMT_CORE_LIB}")
@@ -54,23 +54,23 @@ target_link_libraries(yamt-gui PRIVATE Qt6::Widgets yamt)
 add_dependencies(yamt-gui yamt_core_build)
 target_compile_definitions(yamt-gui PRIVATE QT_NO_KEYWORDS_DISABLED)
 set_target_properties(yamt-gui PROPERTIES
-    OUTPUT_NAME "mifarelinuxtool-gui"
+    OUTPUT_NAME "mifarerusttool-gui"
     BUILD_RPATH "${YAMT_CORE_DIR}"
     INSTALL_RPATH "$ORIGIN"
 )
 
 include(GNUInstallDirs)
 install(TARGETS yamt-gui RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
-install(PROGRAMS "${YAMT_REPO}/target/release/mifarelinuxtool"
+install(PROGRAMS "${YAMT_REPO}/target/release/mifarerusttool"
         DESTINATION "${CMAKE_INSTALL_BINDIR}")
 install(FILES "${YAMT_CORE_LIB}"
         DESTINATION "${CMAKE_INSTALL_BINDIR}")
-install(FILES "${YAMT_REPO}/assets/mifarelinuxtool.desktop"
+install(FILES "${YAMT_REPO}/assets/mifarerusttool.desktop"
         DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
 foreach(ICON_SIZE 16 22 24 32 48 64 96 128 256 512 1024)
     install(FILES
-            "${YAMT_REPO}/assets/icons/hicolor/${ICON_SIZE}x${ICON_SIZE}/apps/mifarelinuxtool.png"
+            "${YAMT_REPO}/assets/icons/hicolor/${ICON_SIZE}x${ICON_SIZE}/apps/mifarerusttool.png"
             DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/${ICON_SIZE}x${ICON_SIZE}/apps")
 endforeach()
-install(FILES "${YAMT_REPO}/assets/99-mifarelinuxtool.rules"
+install(FILES "${YAMT_REPO}/assets/99-mifarerusttool.rules"
         DESTINATION lib/udev/rules.d)

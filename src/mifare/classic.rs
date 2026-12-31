@@ -1,4 +1,4 @@
-//! MIFARE Classic S50 1K operations used by MifareLinuxTool.
+//! MIFARE Classic S50 1K operations used by MifareRustTool.
 //!
 //! This is a native Rust port of `LibnfcSharp.Mifare.MifareClassic` plus the
 //! original `MifareClassic_Read/Write/Reset/SetUid` partial classes. It talks to

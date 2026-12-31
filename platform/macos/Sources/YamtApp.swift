@@ -6,14 +6,14 @@ struct YamtApp: App {
     @StateObject private var model = YamtModel()
 
     var body: some Scene {
-        WindowGroup("MifareLinuxTool v1.4.0") {
+        WindowGroup("MifareRustTool v1.4.0") {
             ContentView()
                 .environmentObject(model)
         }
         .windowResizability(.contentMinSize)
         .commands {
             CommandGroup(replacing: .appInfo) {
-                Button("About MifareLinuxTool") {
+                Button("About MifareRustTool") {
                     model.showAbout = true
                 }
             }

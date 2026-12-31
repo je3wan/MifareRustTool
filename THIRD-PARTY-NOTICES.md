@@ -1,6 +1,6 @@
 # Third-party notices
 
-MifareLinuxTool is released under the MIT License (see `LICENSE`). It uses the following
+MifareRustTool is released under the MIT License (see `LICENSE`). It uses the following
 third-party components. None of them are modified by this repository unless
 noted in the build scripts.
 
@@ -30,9 +30,9 @@ The `vendored` feature of `rusb` compiles libusb 1.0.27 from the source
 bundled in the `libusb1-sys` crate and links it statically. The libusb license
 text is in `LICENSES/libusb-LGPL-2.1.txt`.
 
-The full source of MifareLinuxTool, the Cargo lockfile pinning `libusb1-sys` 0.7.0 (and
+The full source of MifareRustTool, the Cargo lockfile pinning `libusb1-sys` 0.7.0 (and
 therefore the exact libusb source), and the build instructions in `README.md`
-are provided so that anyone can rebuild or relink MifareLinuxTool against a modified
+are provided so that anyone can rebuild or relink MifareRustTool against a modified
 libusb. If you distribute prebuilt binaries, make sure your distribution
 satisfies LGPL-2.1 section 6 — for example by also offering the relinkable
 object files, or by building against a system shared libusb instead of the

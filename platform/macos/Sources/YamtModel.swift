@@ -41,14 +41,14 @@ final class YamtModel: ObservableObject {
     let version: String
 
     private var activeTab = 0
-    private let workQueue = DispatchQueue(label: "org.mifarelinuxtool.worker", qos: .userInitiated)
+    private let workQueue = DispatchQueue(label: "org.mifarerusttool.worker", qos: .userInitiated)
 
     init() {
         version = YamtCore.version()
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
             ?? FileManager.default.homeDirectoryForCurrentUser
-        dumpsBaseDir = docs.appendingPathComponent("MifareLinuxTool").path
-        dumpsDirectory = docs.appendingPathComponent("MifareLinuxTool/dumps").path
+        dumpsBaseDir = docs.appendingPathComponent("MifareRustTool").path
+        dumpsDirectory = docs.appendingPathComponent("MifareRustTool/dumps").path
 
         core.setBaseDir(dumpsBaseDir)
         core.onLog = { [weak self] level, message in
@@ -62,7 +62,7 @@ final class YamtModel: ObservableObject {
         }
 
         // Intro banner in the Identify log, matching the original application.
-        let welcome = "\n\nMifareLinuxTool supports ACR122U and PN532 V2.0 NFC devices.\n"
+        let welcome = "\n\nMifareRustTool supports ACR122U and PN532 V2.0 NFC devices.\n"
             + "You can read, write, reset and format MIFARE S50 1K Gen1 UID Unlocked, Gen1 UID Locked, Gen1A, Gen1B and Gen2 CUID tags.\n"
         logs[0].append(LogLine(level: 1, text: welcome, timestamp: Date()))
 

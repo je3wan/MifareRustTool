@@ -47,13 +47,13 @@ jobs:
         run: |
           mkdir -p dist
           DESTDIR="$PWD/dist/linux-x86_64/root" cmake --install platform/linux-qt/build --prefix /usr
-          tar -C dist/linux-x86_64/root -czf dist/MifareLinuxTool-linux-x86_64.tar.gz .
-          dist/linux-x86_64/root/usr/bin/mifarelinuxtool --version
+          tar -C dist/linux-x86_64/root -czf dist/MifareRustTool-linux-x86_64.tar.gz .
+          dist/linux-x86_64/root/usr/bin/mifarerusttool --version
 
       - uses: actions/upload-artifact@v7
         with:
-          name: MifareLinuxTool-linux-x86_64
-          path: dist/MifareLinuxTool-linux-x86_64.tar.gz
+          name: MifareRustTool-linux-x86_64
+          path: dist/MifareRustTool-linux-x86_64.tar.gz
           if-no-files-found: error
 
   macos:
@@ -88,16 +88,16 @@ jobs:
         env:
           YAMT_ARCH: ${{ matrix.arch }}
         run: |
-          APP="platform/macos/build/MifareLinuxTool.app"
-          test -x "$APP/Contents/MacOS/MifareLinuxTool"
-          file "$APP/Contents/MacOS/MifareLinuxTool"
+          APP="platform/macos/build/MifareRustTool.app"
+          test -x "$APP/Contents/MacOS/MifareRustTool"
+          file "$APP/Contents/MacOS/MifareRustTool"
           mkdir -p dist
-          ditto -c -k --keepParent "$APP" "dist/MifareLinuxTool-macos-${YAMT_ARCH}.zip"
+          ditto -c -k --keepParent "$APP" "dist/MifareRustTool-macos-${YAMT_ARCH}.zip"
 
       - uses: actions/upload-artifact@v7
         with:
-          name: MifareLinuxTool-macos-${{ matrix.arch }}
-          path: dist/MifareLinuxTool-macos-${{ matrix.arch }}.zip
+          name: MifareRustTool-macos-${{ matrix.arch }}
+          path: dist/MifareRustTool-macos-${{ matrix.arch }}.zip
           if-no-files-found: error
 
   windows:
@@ -125,11 +125,11 @@ jobs:
         shell: pwsh
         run: |
           $out = "platform/windows/build/publish-x64"
-          if (-not (Test-Path "$out/MifareLinuxTool.exe")) { throw "MifareLinuxTool.exe not found" }
+          if (-not (Test-Path "$out/MifareRustTool.exe")) { throw "MifareRustTool.exe not found" }
           if (-not (Test-Path "$out/yamt.dll")) { throw "yamt.dll not found" }
 
       - uses: actions/upload-artifact@v7
         with:
-          name: MifareLinuxTool-windows-x64
+          name: MifareRustTool-windows-x64
           path: platform/windows/build/publish-x64/
           if-no-files-found: error

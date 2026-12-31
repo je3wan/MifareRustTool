@@ -301,7 +301,7 @@ struct ContentView: View {
                     .frame(width: 56, height: 56)
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text("MifareLinuxTool")
+                Text("MifareRustTool")
                     .font(.system(size: 24, weight: .semibold))
                 Text("MIFARE Classic S50 1K  -  ACR122U USB / PN532 V2.0")
                     .font(.callout)
@@ -337,7 +337,7 @@ struct ContentView: View {
                 ProgressView()
                     .controlSize(.small)
             }
-            Text("MifareLinuxTool v\(model.version)")
+            Text("MifareRustTool v\(model.version)")
                 .foregroundColor(.secondary)
         }
         .font(.caption)
@@ -353,7 +353,7 @@ struct ContentView: View {
                     .interpolation(.high)
                     .frame(width: 72, height: 72)
             }
-            Text("MifareLinuxTool")
+            Text("MifareRustTool")
                 .font(.title2)
                 .fontWeight(.semibold)
             Text("Version \(model.version)")
@@ -361,6 +361,11 @@ struct ContentView: View {
             Text("Native SwiftUI front-end for MIFARE Classic S50 1K tags on ACR122U (USB) and PN532 V2.0 (UART) readers.\n\nSupports Gen1 UID Locked, Gen1A UID Changeable, Gen1B UID Changeable and Gen2 CUID tags.")
                 .multilineTextAlignment(.center)
                 .font(.callout)
+                .frame(maxWidth: 420)
+            Text("Author: Jeewan\nBased on Yet Another Mifare Tool (YAMT) by skylandersNFC.\nDeveloped with the assistance of AI.")
+                .multilineTextAlignment(.center)
+                .font(.caption)
+                .foregroundColor(.secondary)
                 .frame(maxWidth: 420)
             Button("Close") { model.showAbout = false }
                 .keyboardShortcut(.defaultAction)

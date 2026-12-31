@@ -45,7 +45,7 @@
 namespace {
 
 const char *const WELCOME_MESSAGE =
-    "\n\nMifareLinuxTool supports ACR122U and PN532 V2.0 NFC devices.\n"
+    "\n\nMifareRustTool supports ACR122U and PN532 V2.0 NFC devices.\n"
     "You can read, write, reset and format MIFARE S50 1K Gen1 UID Unlocked, Gen1 UID Locked, Gen1A, Gen1B and Gen2 CUID tags.\n";
 
 const char *const RESET_CONFIRM =
@@ -131,7 +131,7 @@ QString MainWindow::dumpsBaseDir() const
     if (base.isEmpty()) {
         base = QDir::homePath();
     }
-    return QDir(base).filePath(QStringLiteral("MifareLinuxTool"));
+    return QDir(base).filePath(QStringLiteral("MifareRustTool"));
 }
 
 QString MainWindow::dumpsDirectory() const
@@ -208,7 +208,7 @@ void MainWindow::onLogMessage(int level, const QString &message)
 
 void MainWindow::setupUi()
 {
-    setWindowTitle(tr("MifareLinuxTool v1.4.0"));
+    setWindowTitle(tr("MifareRustTool v1.4.0"));
     setWindowIcon(QIcon(QStringLiteral(":/logo.png")));
     setMinimumSize(780, 580);
 
@@ -231,7 +231,7 @@ void MainWindow::setupUi()
 
     auto *titleBox = new QVBoxLayout;
     titleBox->setSpacing(2);
-    auto *title = new QLabel(tr("MifareLinuxTool"), header);
+    auto *title = new QLabel(tr("MifareRustTool"), header);
     QFont titleFont = title->font();
     if (titleFont.pointSizeF() > 0.0) {
         titleFont.setPointSizeF(titleFont.pointSizeF() + 5.0);
@@ -509,7 +509,7 @@ void MainWindow::setupUi()
     m_progress->setFixedHeight(14);
     m_progress->hide();
     statusBar()->addPermanentWidget(m_progress);
-    auto *versionLabel = new QLabel(tr("MifareLinuxTool v%1").arg(YamtClient::version()), this);
+    auto *versionLabel = new QLabel(tr("MifareRustTool v%1").arg(YamtClient::version()), this);
     applySubtlePalette(versionLabel);
     statusBar()->addPermanentWidget(versionLabel);
     statusBar()->showMessage(tr("Ready"));
@@ -523,17 +523,20 @@ void MainWindow::setupMenus()
     connect(quitAction, &QAction::triggered, this, &QWidget::close);
 
     auto *helpMenu = menuBar()->addMenu(tr("&Help"));
-    auto *aboutAction = helpMenu->addAction(tr("&About MifareLinuxTool"));
+    auto *aboutAction = helpMenu->addAction(tr("&About MifareRustTool"));
     connect(aboutAction, &QAction::triggered, this, [this]() {
         QMessageBox::about(
             this,
-            tr("About MifareLinuxTool"),
-            tr("<h3>MifareLinuxTool</h3>"
+            tr("About MifareRustTool"),
+            tr("<h3>MifareRustTool</h3>"
                "<p>Version %1</p>"
                "<p>Native Qt6 front-end for MIFARE Classic S50 1K tags on ACR122U (USB) "
                "and PN532 V2.0 (UART) readers.</p>"
                "<p>Supports Gen1 UID Locked, Gen1A UID Changeable, Gen1B UID Changeable and "
-               "Gen2 CUID tags.</p>")
+               "Gen2 CUID tags.</p>"
+               "<p><b>Author:</b> Jeewan<br>"
+               "Based on Yet Another Mifare Tool (YAMT) by skylandersNFC.<br>"
+               "Developed with the assistance of AI.</p>")
                 .arg(YamtClient::version()));
     });
 }

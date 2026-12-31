@@ -41,12 +41,15 @@ impl CliLogLevel {
 
 #[derive(Parser)]
 #[command(
-    name = "mifarelinuxtool",
+    name = "mifarerusttool",
     version,
-    about = "MifareLinuxTool - native cross-platform MIFARE Classic S50 1K utility",
-    long_about = "MifareLinuxTool supports ACR122U and PN532 V2.0 NFC devices.\n\
+    about = "MifareRustTool - native cross-platform MIFARE Classic S50 1K utility",
+    long_about = "MifareRustTool supports ACR122U and PN532 V2.0 NFC devices.\n\
 You can read, write, reset and format MIFARE S50 1K Gen1 UID Unlocked, Gen1 UID Locked, Gen1A, Gen1B and Gen2 CUID tags.\n\n\
-The connected reader is detected automatically. Run without a subcommand to open the native graphical interface."
+The connected reader is detected automatically. Run without a subcommand to open the native graphical interface.\n\n\
+Author: Jeewan\n\
+Based on Yet Another Mifare Tool (YAMT) by skylandersNFC.\n\
+Developed with the assistance of AI."
 )]
 struct Cli {
     /// Reader override, e.g. `acr122`, `pcsc`, or `pn532:/dev/ttyUSB0` (default: auto-detect the connected reader)
@@ -176,12 +179,12 @@ fn print_readers() {
     println!("On Linux, ACR122U access automatically falls back to PC/SC when pcscd owns the USB interface; `--device pcsc` forces that transport.");
 }
 
-/// Launches the native GUI binary (`mifarelinuxtool-gui`) shipped next to this CLI.
+/// Launches the native GUI binary (`mifarerusttool-gui`) shipped next to this CLI.
 fn launch_gui() -> ExitCode {
     let exe_name = if cfg!(windows) {
-        "MifareLinuxTool.exe"
+        "MifareRustTool.exe"
     } else {
-        "mifarelinuxtool-gui"
+        "mifarerusttool-gui"
     };
     let sibling = std::env::current_exe()
         .ok()

@@ -1,5 +1,5 @@
 #![cfg(feature = "simulator")]
-//! End-to-end tests of the MifareLinuxTool operations against the protocol-accurate
+//! End-to-end tests of the MifareRustTool operations against the protocol-accurate
 //! simulator. Every test uses its own simulator connection string so the
 //! process-global card registry stays isolated even when tests run in parallel.
 

@@ -1,4 +1,4 @@
-# Builds the WinUI 3 front-end (MifareLinuxTool.exe) and the Rust core (yamt.dll) on Windows.
+# Builds the WinUI 3 front-end (MifareRustTool.exe) and the Rust core (yamt.dll) on Windows.
 #
 #   .\build.ps1                  release build (no simulator)
 #   .\build.ps1 -Simulator       QA build with the test simulator compiled in
@@ -50,4 +50,4 @@ if (Test-Path (Join-Path $NativeDir "yamt.pdb")) {
     Copy-Item (Join-Path $NativeDir "yamt.pdb") (Join-Path $PublishDir "yamt.pdb") -Force
 }
 
-Write-Host "Built $PublishDir\MifareLinuxTool.exe"
+Write-Host "Built $PublishDir\MifareRustTool.exe"

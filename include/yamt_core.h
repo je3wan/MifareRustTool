@@ -1,5 +1,5 @@
 /*
- * MifareLinuxTool - C ABI for the native GUIs.
+ * MifareRustTool - C ABI for the native GUIs.
  *
  * Link against libyamt (shared or static). The yamt_* symbol names and
  * YAMT_LOG_* constants are kept as the stable ABI identifiers.

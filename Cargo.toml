@@ -2,11 +2,11 @@
 name = "yamt"
 version = "1.4.0"
 edition = "2021"
-description = "MifareLinuxTool - native cross-platform MIFARE Classic S50 1K utility"
+description = "MifareRustTool - native cross-platform MIFARE Classic S50 1K utility"
 publish = false
 
 [[bin]]
-name = "mifarelinuxtool"
+name = "mifarerusttool"
 path = "src/main.rs"
 
 [lib]
