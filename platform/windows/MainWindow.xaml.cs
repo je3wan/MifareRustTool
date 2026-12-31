@@ -44,7 +44,7 @@ public sealed partial class MainWindow : Window
         new ObservableCollection<LogEntry>(),
     };
     private readonly ListView[] _logViews;
-    private readonly FrameworkElement[] _busyDisabled;
+    private readonly Control[] _busyDisabled;
     private readonly string _dumpsDirectory;
 
     private bool _busy;
@@ -69,7 +69,7 @@ public sealed partial class MainWindow : Window
             _logViews[i].ItemsSource = _logs[i];
         }
 
-        _busyDisabled = new FrameworkElement[]
+        _busyDisabled = new Control[]
         {
             BtnIdentify, BtnRead, BtnOpenDumps, BtnWrite, BtnBrowse,
             BtnReset, BtnFormat, TxtFormat, ChkWipe,
